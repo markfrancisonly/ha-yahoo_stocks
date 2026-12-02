@@ -1,7 +1,7 @@
 {
   "domain": "yahoo_stocks",
   "name": "Yahoo Stocks",
-  "version": "2026.9.0",
+  "version": "2026.12.0",
   "documentation": "https://example.invalid/yahoo_stocks",
   "issue_tracker": "https://example.invalid/yahoo_stocks/issues",
   "requirements": [],

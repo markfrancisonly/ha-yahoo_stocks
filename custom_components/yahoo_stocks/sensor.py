@@ -7,6 +7,7 @@ from zoneinfo import ZoneInfo
 from homeassistant.components.sensor import SensorEntity, SensorStateClass
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.dispatcher import async_dispatcher_connect
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
@@ -48,12 +49,21 @@ async def async_setup_entry(
 
     @callback
     def remove_stale_symbols() -> None:
-        stale = set(entities.keys()) - set(coordinator.symbols)
-        for sym in stale:
-            ent = entities.pop(sym)
-            ent.async_remove()
+        """Drop the sensors of tickers no longer listed, from the registry too.
 
-    # Initial add
+        Removing the registry entry also removes the live entity. Checking the registry, not only
+        this run's sensors, also clears tickers removed while Home Assistant was not running.
+        """
+        wanted = {_unique_id(entry.entry_id, s) for s in coordinator.symbols}
+        registry = er.async_get(hass)
+        for reg in er.async_entries_for_config_entry(registry, entry.entry_id):
+            if reg.domain == "sensor" and reg.unique_id not in wanted:
+                registry.async_remove(reg.entity_id)
+        for sym in set(entities) - set(coordinator.symbols):
+            entities.pop(sym)
+
+    # Initial reconcile
+    remove_stale_symbols()
     add_missing_symbols()
 
     # Listen for options changes (symbols updated) and reconcile
@@ -69,6 +79,10 @@ async def async_setup_entry(
     entry.async_on_unload(unsub)
 
 
+def _unique_id(entry_id: str, symbol: str) -> str:
+    return f"{entry_id}_{symbol.lower()}_price"
+
+
 class TickerPriceSensor(CoordinatorEntity[StocksCoordinator], SensorEntity):
     _attr_has_entity_name = True
     _attr_native_unit_of_measurement = "USD"
@@ -80,7 +94,7 @@ class TickerPriceSensor(CoordinatorEntity[StocksCoordinator], SensorEntity):
     ) -> None:
         super().__init__(coordinator)
         self.symbol = symbol.upper()
-        self._attr_unique_id = f"{entry_id}_{self.symbol.lower()}_price"
+        self._attr_unique_id = _unique_id(entry_id, self.symbol)
         self._attr_name = f"{self.symbol}"
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry_id)},
