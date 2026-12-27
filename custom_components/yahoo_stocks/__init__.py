@@ -2,18 +2,30 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from datetime import datetime, timedelta
+from math import ceil
+from pathlib import Path
+from statistics import mean
 from zoneinfo import ZoneInfo
 
 import aiohttp
 
+from homeassistant.components.frontend import add_extra_js_url
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.dispatcher import async_dispatcher_send
+from homeassistant.helpers.typing import ConfigType
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+from homeassistant.loader import async_get_integration
 
 from .const import (
+    ATTR_CHART,
+    ATTR_MARKET_OPEN,
+    CHART_STEPS,
     CONF_FAST_INTERVAL,
     CONF_INCLUDE_PREPOST,
     CONF_SLOW_INTERVAL,
@@ -31,6 +43,10 @@ _LOGGER = logging.getLogger(__name__)
 
 PLATFORMS = ["sensor"]
 
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
+
+CARD_URL = f"/{DOMAIN}/yahoo-stocks-card.js"
+
 YF_URL = (
     "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?"
     "region=US&lang=en-US&includePrePost={include_prepost}&interval=2m&useYfid=true&range=1d&"
@@ -40,6 +56,26 @@ YF_URL = (
 
 def _parse_tickers(raw: str) -> list[str]:
     return [t.strip().upper() for t in raw.split(",") if t.strip()]
+
+
+def _day_chart(result: dict, previous: float, change: float) -> list[float]:
+    """Return the percent change through the trading day so far, averaged into even steps."""
+    session = result["meta"]["currentTradingPeriod"]["regular"]
+    start, end = session["start"], session["end"]
+    step = (end - start) / CHART_STEPS
+    closes = result["indicators"]["quote"][0].get("close", [])
+    prices: dict[int, list[float]] = {}
+    for when, price in zip(result.get("timestamp", []), closes):
+        if price and start <= when < end:
+            prices.setdefault(int((when - start) / step), []).append(price)
+
+    chart = [0.0]
+    passed = ceil((min(time.time(), end) - start) / step)
+    for i in range(min(passed, CHART_STEPS)):
+        trades = prices.get(i)
+        chart.append((mean(trades) / previous - 1) * 100 if trades else chart[-1])
+    chart[-1] = change
+    return [round(value, 2) for value in chart[1:]]
 
 
 def _is_market_open(now: datetime) -> bool:
@@ -156,6 +192,11 @@ class StocksCoordinator(DataUpdateCoordinator[dict]):
                     pct = 0.0
                 data["change"] = round(change, 4)
                 data["change_percent"] = round(pct, 4)
+                session = meta["currentTradingPeriod"]["regular"]
+                data[ATTR_MARKET_OPEN] = (
+                    session["start"] <= time.time() < session["end"]
+                )
+                data[ATTR_CHART] = _day_chart(results[0], prev, pct) if prev else []
                 return sym, data
             except Exception as exc:
                 _LOGGER.exception("Parse error for %s: %s", sym, exc)
@@ -167,6 +208,17 @@ class StocksCoordinator(DataUpdateCoordinator[dict]):
     async def async_set_symbols(self, raw_tickers: str) -> None:
         self.symbols = _parse_tickers(raw_tickers)
         await self.async_request_refresh()
+
+
+async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
+    """Serve the dashboard card and load it in the frontend."""
+    card = Path(__file__).parent / "frontend" / "yahoo-stocks-card.js"
+    await hass.http.async_register_static_paths(
+        [StaticPathConfig(CARD_URL, str(card), True)]
+    )
+    integration = await async_get_integration(hass, DOMAIN)
+    add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:

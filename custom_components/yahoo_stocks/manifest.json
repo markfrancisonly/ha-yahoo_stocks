@@ -3,9 +3,10 @@
   "name": "Yahoo Stocks",
   "codeowners": ["@markfrancisonly"],
   "config_flow": true,
+  "dependencies": ["frontend", "http"],
   "documentation": "https://github.com/markfrancisonly/ha-yahoo_stocks#readme",
   "iot_class": "cloud_polling",
   "issue_tracker": "https://github.com/markfrancisonly/ha-yahoo_stocks/issues",
   "requirements": [],
-  "version": "2026.12.0"
+  "version": "2026.12.1"
 }

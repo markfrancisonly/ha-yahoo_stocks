@@ -19,6 +19,10 @@ ATTR_TIME = "regularMarketTime"
 ATTR_SYMBOL = "symbol"
 ATTR_CHANGE = "change"
 ATTR_CHANGE_PCT = "change_percent"
+ATTR_CHART = "chart"
+ATTR_MARKET_OPEN = "market_open"
+
+CHART_STEPS = 24  # points in a full trading day, as in the card
 
 ICON_UP = "mdi:trending-up"
 ICON_DOWN = "mdi:trending-down"

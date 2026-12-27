@@ -17,6 +17,8 @@ from . import StocksCoordinator
 from .const import (
     ATTR_CHANGE,
     ATTR_CHANGE_PCT,
+    ATTR_CHART,
+    ATTR_MARKET_OPEN,
     ATTR_PREV_CLOSE,
     ATTR_PRICE,
     ATTR_SYMBOL,
@@ -88,6 +90,7 @@ class TickerPriceSensor(CoordinatorEntity[StocksCoordinator], SensorEntity):
     _attr_native_unit_of_measurement = "USD"
     _attr_should_poll = False
     _attr_state_class = SensorStateClass.MEASUREMENT
+    _unrecorded_attributes = frozenset({ATTR_CHART})
 
     def __init__(
         self, coordinator: StocksCoordinator, entry_id: str, symbol: str
@@ -128,6 +131,8 @@ class TickerPriceSensor(CoordinatorEntity[StocksCoordinator], SensorEntity):
             ATTR_CHANGE: data.get(ATTR_CHANGE),
             ATTR_CHANGE_PCT: data.get(ATTR_CHANGE_PCT),
             ATTR_TIME: data.get(ATTR_TIME),
+            ATTR_MARKET_OPEN: data.get(ATTR_MARKET_OPEN),
+            ATTR_CHART: data.get(ATTR_CHART),
             "market_time_readable": self._format_time(data.get(ATTR_TIME)),
         }
 
