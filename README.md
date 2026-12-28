@@ -4,6 +4,43 @@ Stock prices from Yahoo Finance in Home Assistant: a sensor for each ticker, and
 
 <img width="600" alt="Six stocks as square boxes with price, change and today's price line" src="images/card.png" />
 
+<!-- ha-marketplace:exclude-start -->
+
+## Installation
+
+### Home Assistant Marketplace
+
+[![Open Yahoo Stocks in Home Assistant Marketplace](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=markfrancisonly&repository=ha-yahoo_stocks&category=integration)
+
+1. Open the button above as a Home Assistant administrator. The Marketplace
+   button requires Home Assistant 2026.11 or later.
+2. Connect GitHub if prompted, then add **markfrancisonly/ha-yahoo_stocks** as a
+   custom **Integration** repository and select **Install**.
+3. Restart Home Assistant if prompted, then [set up Yahoo Stocks](#set-up-yahoo-stocks).
+
+You can also use **Settings → Marketplace → Add from link** and paste
+`https://github.com/markfrancisonly/ha-yahoo_stocks`.
+
+<details>
+<summary>HACS or manual installation</summary>
+
+- **HACS** (Home Assistant before 2026.11) — Open **Custom repositories**, add
+  `https://github.com/markfrancisonly/ha-yahoo_stocks` as an **Integration**,
+  then download **Yahoo Stocks**.
+- **Manual** — Copy the `custom_components/yahoo_stocks` directory from this
+  repository into `config/custom_components/`.
+
+Restart Home Assistant, then continue with setup.
+
+</details>
+
+<!-- ha-marketplace:exclude-end -->
+
+## Set up Yahoo Stocks
+
+Go to **Settings → Devices & services → Add integration → Yahoo Stocks** and
+enter your tickers, such as `QQQ, SPY`.
+
 ## Card
 
 The card is included with the integration. Add **Yahoo Stocks** from the card picker, or use YAML:
